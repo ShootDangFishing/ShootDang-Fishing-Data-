@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lower Columbia Fishing Intel — Tides, Flows, Weather & Passage</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-sub: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1.5rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.75rem;
+      margin-bottom: 0.25rem;
+      color: white;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+      font-size: 0.95rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.75rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.75rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 0.65rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .card h3 {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin: 1.5rem 0 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .metric {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .metric:last-child { border-bottom: none; }
+    .metric-label { color: var(--muted); font-size: 0.9rem; }
+    .metric-value {
+      font-weight: 600;
+      font-size: 1.05rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .unit { font-size: 0.82rem; color: var(--muted); font-weight: 400; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+    th, td {
+      padding: 0.5rem 0.6rem;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 500; }
+    .ytd { color: var(--green); font-weight: 600; }
+    .note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.65rem;
+      line-height: 1.4;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 0.85rem;
+    }
+    .btn {
+      display: inline-block;
+      background: #0ea5e9;
+      color: white !important;
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      text-decoration: none !important;
+      border: none;
+      cursor: pointer;
+    }
+    .btn:hover { background: #0284c7; }
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text) !important;
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .btn-sm {
+      padding: 0.25rem 0.6rem;
+      font-size: 0.76rem;
+      border-radius: 6px;
+    }
+    .status {
+      display: inline-block;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .status-live { background: #14532d; color: #86efac; }
+    .status-prov { background: #422006; color: #fcd34d; }
+    .status-high { background: #450a0a; color: #fca5a5; }
+    .status-low { background: #1e3a8a; color: #93c5fd; }
+
+    /* Tide Table Styling */
+    .tide-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    input[type="date"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-family: inherit;
+    }
+    .tide-pill {
+      display: inline-block;
+      padding: 0.15rem 0.42rem;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-right: 0.2rem;
+    }
+    .tide-high { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    .tide-low { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+    .tide-cell {
+      text-align: left !important;
+      white-space: nowrap;
+    }
+    .bite-window {
+      display: inline-block;
+      background: rgba(74, 222, 128, 0.14);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #86efac;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .bite-offhours {
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    /* Weather Forecast Rows */
+    .wx-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.48rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.86rem;
+      gap: 0.5rem;
+    }
+    .wx-row:last-child { border-bottom: none; }
+    .wx-day { font-weight: 600; min-width: 78px; }
+    .wx-stats {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* Boat Ramps Directory */
+    .ramp-item {
+      padding: 0.65rem 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+    .ramp-item:last-child { border-bottom: none; }
+    .ramp-name { font-weight: 600; font-size: 0.92rem; color: var(--text); }
+    .ramp-desc { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+    .map-link {
+      flex-shrink: 0;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--accent) !important;
+      text-decoration: none !important;
+    }
+    .map-link:hover { border-color: var(--accent); }
+
+    /* Inline SVG Chart Containers */
+    .chart-box {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      margin: 0.6rem 0 0.9rem;
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.82rem;
+    }
+    .chart-title { font-weight: 600; color: var(--text); }
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .chart-svg {
+      width: 100%;
+      height: 185px;
+      display: block;
+      overflow: visible;
+    }
+    .bar-group { cursor: pointer; }
+    .bar-group:hover .hover-bg { opacity: 1; }
+    .hover-bg {
+      fill: rgba(148, 163, 184, 0.08);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+    .chart-tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 0.45rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      z-index: 999;
+      display: none;
+      line-height: 1.4;
+    }
+
+    details.manual-override {
+      margin-top: 1rem;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.82rem;
+    }
+    details.manual-override summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    details.manual-override textarea {
+      width: 100%;
+      min-height: 90px;
+      margin-top: 0.6rem;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem;
+      font-family: monospace;
+      font-size: 0.78rem;
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .refresh-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    #last-updated { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div id="chart-tooltip" class="chart-tooltip"></div>
+
+  <header>
+    <h1>Lower Columbia Fishing Intel — Tides, Flows, Weather & Launches</h1>
+    <p class="subtitle">
+      Live trip-planning board: tributary mouth tides, daylight bite windows, 3-day rain/wind, river flows, ramps, and auto-updating FPC dam counts.
+    </p>
+  </header>
+
+  <div class="refresh-bar">
+    <div id="last-updated">Loaded: <span id="load-time"></span></div>
+    <div class="links" style="margin-top:0;">
+      <a class="btn" href="https://www.fpc.org/currentdaily/HistFishTwo_7day-ytd_Adults.htm" target="_blank">FPC Live Counts</a>
+      <a class="btn btn-secondary" href="https://fortress.wa.gov/dfw/erules/efishrules/" target="_blank">WDFW Emergency Rules</a>
+      <a class="btn btn-secondary" href="https://myodfw.com/recreation-report/fishing-report/willamette-zone" target="_blank">ODFW Rec Report</a>
+    </div>
+  </div>
+
+  <!-- 1. COLUMBIA RIVER TRIBUTARY MOUTH TIDES + BEST BITE WINDOW -->
+  <div class="card" style="margin-bottom: 1.75rem;">
+    <h2>
+      <span>🌙 Columbia River Tides & Daylight Bite Windows (MLLW)</span>
+      <div class="tide-controls">
+        <input type="date" id="tide-date" aria-label="Select tide date" />
+        <span class="status status-prov" id="tide-status">Loading NOAA...</span>
+      </div>
+    </h2>
+    <p class="note" style="margin-top:0; margin-bottom:0.5rem;">
+      Live NOAA CO-OPS High/Low predictions at the Columbia River confluence for each tributary. The <strong>Daylight Bite Window</strong> highlights <strong>2 hrs before → 2 hrs after</strong> any daylight low-tide turn (prime tributary mouth staging).
+    </p>
+    <div class="table-wrap">
+      <table id="tide-table">
+        <thead>
+          <tr>
+            <th>Tributary Mouth</th>
+            <th>Tide #1</th>
+            <th>Tide #2</th>
+            <th>Tide #3</th>
+            <th>Tide #4</th>
+            <th>Swing</th>
+            <th>Daylight Bite Window</th>
+          </tr>
+        </thead>
+        <tbody id="tide-tbody">
+          <tr><td colspan="7" style="text-align:center; color:var(--muted);">Fetching NOAA tide predictions...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      Tip: Heavy Columbia or tributary discharge delays the actual incoming current reversal by 30–60 minutes after predicted slack low.
+    </p>
+  </div>
+
+  <!-- 2. 3-DAY RAIN & MAINSTEM WIND FORECAST (OPEN-METEO) -->
+  <div class="grid-3">
+    <div class="card">
+      <h2>
+        <span>🌧️ Longview (Cowlitz / Kalama)</span>
+        <span class="status status-prov" id="wx-status-longview">Loading...</span>
+      </h2>
+      <p class="note" style="margin-top:0; margin-bottom:0.5rem;">3-day rain (turbidity trigger) & mainstem wind</p>
+      <div id="wx-longview"><p class="note">Fetching forecast...</p></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>🌧️ Woodland (Lewis River)</span>
+        <span class="status status-prov" id="wx-status-woodland">Loading...</span>
+      </h2>
+      <p class="note" style="margin-top:0; margin-bottom:0.5rem;">3-day rain & Columbia channel wind near St. Helens</p>
+      <div id="wx-woodland"><p class="note">Fetching forecast...</p></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>🌧️ Kelley Point (Willamette Mouth)</span>
+        <span class="status status-prov" id="wx-status-portland">Loading...</span>
+      </h2>
+      <p class="note" style="margin-top:0; margin-bottom:0.5rem;">3-day rain & Gorge/mainstem wind at RM 101</p>
+      <div id="wx-portland"><p class="note">Fetching forecast...</p></div>
+    </div>
+  </div>
+
+  <!-- 3. TRIBUTARY FLOWS & CONDITIONS -->
+  <div class="grid">
+    <!-- Cowlitz River -->
+    <div class="card">
+      <h2>
+        <span>🌊 Cowlitz (Below Mayfield)</span>
+        <span class="status status-prov" id="cowlitz-badge">Provisional</span>
+      </h2>
+      <p class="note">USGS 14238000 — Barrier Dam / Blue Creek / Mouth</p>
+      <div class="metric">
+        <span class="metric-label">Discharge</span>
+        <span class="metric-value" id="cowlitz-flow">3,590 <span class="unit">cfs</span></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Gage height</span>
+        <span class="metric-value" id="cowlitz-gage">10.64 <span class="unit">ft</span></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Target Flow</span>
+        <span class="metric-value" style="font-size:0.88rem;">3k–8k cfs ideal · Flood 25k</span>
+      </div>
+      <div class="links">
+        <a href="https://waterdata.usgs.gov/monitoring-location/USGS-14238000/" target="_blank">USGS 14238000 →</a>
+      </div>
+    </div>
+
+    <!-- Kalama River -->
+    <div class="card">
+      <h2>
+        <span>🌊 Kalama River</span>
+        <span class="status status-prov" id="kalama-badge">Provisional</span>
+      </h2>
+      <p class="note">USGS 14223500 — Below Italian Creek / Modrow</p>
+      <div class="metric">
+        <span class="metric-label">Discharge</span>
+        <span class="metric-value" id="kalama-flow">— <span class="unit">cfs</span></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Gage height</span>
+        <span class="metric-value" id="kalama-gage">— <span class="unit">ft</span></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Target Flow</span>
+        <span class="metric-value" style="font-size:0.88rem;">400–1,400 cfs driftable</span>
+      </div>
+      <div class="links">
+        <a href="https://waterdata.usgs.gov/monitoring-location/USGS-14223500/" target="_blank">USGS 14223500 →</a>
+      </div>
+    </div>
+
+    <!-- Lewis River -->
+    <div class="card">
+      <h2>
+        <span>🌊 Lewis River (Merwin / Ariel)</span>
+        <span class="status status-prov" id="lewis-badge">Provisional</span>
+      </h2>
+      <p class="note">USGS 14220500 — Cedar Creek / Hatchery / Woodland</p>
+      <div class="metric">
+        <span class="metric-label">Discharge</span>
+        <span class="metric-value" id="lewis-flow">— <span class="unit">cfs</span></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Gage height</span>
+        <span class="metric-value" id="lewis-gage">— <span class="unit">ft</span></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Target Flow</span>
+        <span class="metric-value" style="font-size:0.88rem;">1.5k–5k cfs prime plunk/troll</span>
+      </div>
+      <div class="links">
+        <a href="https://waterdata.usgs.gov/monitoring-location/USGS-14220500/" target="_blank">USGS 14220500 →</a>
+      </div>
+    </div>
+
+    <!-- Columbia at Vancouver -->
+    <div class="card">
+      <h2>
+        <span>🌊 Columbia at Vancouver</span>
+        <span class="status status-prov" id="vancouver-badge">Provisional</span>
+      </h2>
+      <p class="note">USGS 14144700 — Mainstem stage near Willamette confluence</p>
+      <div class="metric">
+        <span class="metric-label">Gage height (I-5)</span>
+        <span class="metric-value" id="vancouver-gage">~4.9 <span class="unit">ft</span></span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Cowlitz Hatchery Status</span>
+        <span class="metric-value" style="font-size:0.88rem;">Coho strong · Fall Chk building</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Current Focus</span>
+        <span class="metric-value" style="font-size:0.88rem; color:var(--green);">Late Coho / Early Steelhead</span>
+      </div>
+      <div class="links">
+        <a href="https://waterdata.usgs.gov/monitoring-location/USGS-14144700/" target="_blank">USGS 14144700 →</a> ·
+        <a href="https://www.mytpu.org/" target="_blank">Tacoma Power →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. BOAT RAMPS & LAUNCH DIRECTORY -->
+  <div class="card" style="margin-bottom: 1.75rem;">
+    <h2>🚤 Boat Ramps & Launch Directory (Tributary Mouths)</h2>
+    <p class="note" style="margin-top:0; margin-bottom:0.5rem;">
+      One-tap Google Maps navigation pins for the primary launches serving each tributary confluence. Always verify Discover Pass / WDFW Vehicle Access Pass or day-use fee requirements.
+    </p>
+    <div class="grid" style="margin-bottom:0;">
+      <div>
+        <div class="ramp-item">
+          <div>
+            <div class="ramp-name">Gearhart Gardens (Cowlitz)</div>
+            <div class="ramp-desc">Kelso, WA · Concrete ramp ~1.5 mi up from mouth; great for running down to the Columbia confluence.</div>
+          </div>
+          <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Gearhart+Gardens+Boat+Launch+Kelso+WA" target="_blank">Maps ↗</a>
+        </div>
+        <div class="ramp-item">
+          <div>
+            <div class="ramp-name">Willow Grove Park (Columbia / Cowlitz)</div>
+            <div class="ramp-desc">Longview, WA · Deep-water multi-lane ramp just downstream of Cowlitz mouth; safe at all tide stages.</div>
+          </div>
+          <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Willow+Grove+Boat+Launch+Longview+WA" target="_blank">Maps ↗</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="ramp-item">
+          <div>
+            <div class="ramp-name">Kalama Marina / Port Launch</div>
+            <div class="ramp-desc">Kalama, WA · Direct mainstem access 1 mile south of Kalama River mouth; protected basin.</div>
+          </div>
+          <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Port+of+Kalama+Marina+Boat+Launch+WA" target="_blank">Maps ↗</a>
+        </div>
+        <div class="ramp-item">
+          <div>
+            <div class="ramp-name">Austin Point (Lewis River Mouth)</div>
+            <div class="ramp-desc">Woodland, WA · Right at the Lewis/Columbia confluence; watch shallow sandbars on extreme minus tides.</div>
+          </div>
+          <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Austin+Point+Boat+Launch+Woodland+WA" target="_blank">Maps ↗</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="ramp-item">
+          <div>
+            <div class="ramp-name">Martin Bar (Columbia / Lewis)</div>
+            <div class="ramp-desc">Woodland, WA · Mainstem Columbia launch ~2 mi south of Lewis mouth; easy big-boat access.</div>
+          </div>
+          <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=Martin+Bar+Boat+Launch+Woodland+WA" target="_blank">Maps ↗</a>
+        </div>
+        <div class="ramp-item">
+          <div>
+            <div class="ramp-name">Cathedral Park (Willamette Mouth)</div>
+            <div 
